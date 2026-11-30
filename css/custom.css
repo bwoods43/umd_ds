@@ -551,12 +551,11 @@ options for editor alignment - attempt to get rid of the extra selectors
 }
 
 /* style options two large center columns with four-column layout */
-.four-columns-two-large .umd-grid-gap-four {
-		grid-gap: 0;
-}
 @media (min-width: 768px) {
-	.four-columns-two-large .umd-grid-gap-four {
-		grid-template-columns: 0.9fr 2fr 2fr 0.9fr;
+	.four-columns-two-large .layout--fourcol-section {
+		display: grid;
+		grid-gap: 0;
+		grid-template-columns: 0.7fr 1.3fr 1.3fr 0.7fr;
 	}
 }
 
