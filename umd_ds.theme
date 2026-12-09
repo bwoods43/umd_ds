@@ -83,19 +83,24 @@ function umd_ds_preprocess(&$variables, $hook) {
 /**
  * Implements hook_preprocess_paragraph__PARAGRAPH_TYPE().
  * 
- * Set grid_count value to be used in view display if one is set in the 
- * paragraph field value. Field needs to exist in View paragraph type.
+ * Determine if field_alternate_header_text is set in a paragraph view
+ * Attribute view id and display so that it can be referenced upon render
  */
 function umd_ds_preprocess_paragraph__view(&$variables) {
-  $paragraph = $variables['paragraph'];   
+  $paragraph = $variables['paragraph'];
 	
   // Extract alternate header text value from a paragraph field
-  if ($paragraph->hasField('field_alternate_header_text') && !$paragraph->get('field_alternate_header_text')->isEmpty()) {
-    $alternate_header_text = $paragraph->get('field_alternate_header_text')->value;
- 
+  if ($paragraph->hasField('field_alternate_header_text') && !$paragraph->get('field_alternate_header_text')->isEmpty()) {    
+    $paragraph_id = $paragraph->id();
+    $view_id = $paragraph->get('field_view_reference')->target_id;
+    $view_display_id = $paragraph->get('field_view_reference')->display_id;
+    $alternate_header_text = $paragraph->get('field_alternate_header_text')->value;    
+    $data = [
+    	$paragraph_id => ["view_id" => $view_id, "view_display_id" => $view_display_id, "alternate_header_text" => $alternate_header_text]   
+    ]; 
   	$request = \Drupal::request();
   	// Set a custom attribute on the request
-  	$request->attributes->set('alternate_header_text', $alternate_header_text);
+  	$request->attributes->set('alternate_header_text', $data);
 	}		
 }
 
@@ -108,14 +113,19 @@ function umd_ds_preprocess_paragraph__view(&$variables) {
 function umd_ds_views_pre_render(ViewExecutable $view) {
   $request = \Drupal::request();
   if ($request->attributes->get('alternate_header_text')) {
-  	// check to see if text area header exists
-  	if (isset($view->header['area']->options['content'])) {
-  		$view->header['area']->options['content'] = ['value' => $request->attributes->get('alternate_header_text'), 'format' => 'full_html'];  
+  	// loop through all available alternate header text paragraphs
+  	foreach ($request->attributes->get('alternate_header_text') as $paragraph) {
+  		if ($paragraph['view_id'] == $view->id() && $paragraph['view_display_id'] == $view->current_display) {
+  			// text area can have a machine name of area or area_1
+   			if (isset($view->header['area']->options['content'])) {
+  				$view->header['area']->options['content'] = ['value' => $paragraph['alternate_header_text'], 'format' => 'full_html'];  
+  			}
+  			if (isset($view->header['area_1']->options['content'])) {
+  				$view->header['area_1']->options['content'] = ['value' => $paragraph['alternate_header_text'], 'format' => 'full_html'];  
+  			} 		
+  		}  	
   	}
-  	if (isset($view->header['area_1']->options['content'])) {
-  		$view->header['area_1']->options['content'] = ['value' => $request->attributes->get('alternate_header_text'), 'format' => 'full_html'];  
-  	}
-  }
+  }  
 }
 
 /**
